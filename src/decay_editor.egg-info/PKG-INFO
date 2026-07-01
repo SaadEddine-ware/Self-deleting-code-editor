@@ -1,0 +1,60 @@
+Metadata-Version: 2.4
+Name: decay-editor
+Version: 1.0.0
+Summary: Terminal-based code editor where characters decay from the left as you type
+Author: AKUMA-creator-ng
+License-Expression: GPL-3.0-or-later
+Project-URL: Homepage, https://github.com/AKUMA-creator-ng/Self-deleting-code-editor
+Project-URL: Repository, https://github.com/AKUMA-creator-ng/Self-deleting-code-editor
+Keywords: editor,terminal,curses,game,decay
+Classifier: Development Status :: 4 - Beta
+Classifier: Intended Audience :: Developers
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3.9
+Classifier: Programming Language :: Python :: 3.10
+Classifier: Programming Language :: Python :: 3.11
+Classifier: Programming Language :: Python :: 3.12
+Classifier: Topic :: Software Development :: Libraries
+Requires-Python: >=3.9
+Description-Content-Type: text/markdown
+
+# Self-Deleting Code Editor
+
+Terminal-based code editor where characters decay from the left as you type.
+Finish your code before it gets eaten.
+
+## Usage
+
+```bash
+# Default (normal speed)
+python3 editor.py
+
+# Slow decay
+python3 editor.py --speed slow
+
+# Maximum chaos
+python3 editor.py --speed insane
+```
+
+Decay speed increases as you type more characters.
+
+## Controls
+
+| Key | Action |
+|-----|--------|
+| Type | Insert characters |
+| Tab | Insert 4 spaces |
+| Enter | Newline |
+| Backspace | Delete last char |
+| Ctrl+U | Clear buffer |
+| Ctrl+S | Save buffer to file |
+| Ctrl+P | Toggle pause |
+| Ctrl+Q | Quit |
+
+## Requirements
+
+Python 3.6+
+
+## License
+
+GPLv3

@@ -1,0 +1,2 @@
+[console_scripts]
+decay-editor = decay_editor.cli:main
