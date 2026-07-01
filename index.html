@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Self-Deleting Code Editor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0f;
+    color: #e0e0e0;
+    font-family: 'JetBrains Mono', monospace;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .header {
+    padding: 16px 24px;
+    background: #12121a;
+    border-bottom: 1px solid #1e1e2e;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .header h1 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ff5555;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .header h1 span { color: #6272a4; }
+  .controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .controls label {
+    font-size: 11px;
+    color: #6272a4;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .controls input[type="range"] {
+    width: 80px;
+    background: #1e1e2e;
+    height: 4px;
+    -webkit-appearance: none;
+    appearance: none;
+    border-radius: 2px;
+  }
+  .controls input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ff5555;
+    cursor: pointer;
+  }
+  .stats {
+    display: flex;
+    gap: 20px;
+    font-size: 11px;
+    color: #6272a4;
+  }
+  .stats .stat {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .stats .num { color: #f1fa8c; font-weight: 700; }
+  .stats .num.danger { color: #ff5555; }
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+  .editor-pane {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .editor-pane .gutter {
+    padding: 4px 16px;
+    font-size: 10px;
+    color: #44475a;
+    background: #0e0e15;
+    border-bottom: 1px solid #1e1e2e;
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+  }
+  .editor-pane .gutter .mode { color: #50fa7b; }
+  .editor-pane .gutter .mode.deleting { color: #ff5555; }
+  .editor-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+  #editor {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #f8f8f2;
+    padding: 20px 24px;
+    tab-size: 2;
+    caret-color: #ff5555;
+    position: relative;
+    z-index: 2;
+  }
+  #editor::selection { background: #ff555533; }
+  .deletion-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .deletion-particle {
+    position: absolute;
+    color: #ff5555;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    pointer-events: none;
+    animation: particle-fade 0.6s ease-out forwards;
+    opacity: 0;
+  }
+  @keyframes particle-fade {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-40px) scale(0.3); filter: blur(4px); }
+  }
+  .progress-bar {
+    height: 3px;
+    background: #1e1e2e;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .progress-bar .fill {
+    height: 100%;
+    background: #ff5555;
+    width: 100%;
+    transition: width 0.3s linear;
+    border-radius: 0 2px 2px 0;
+  }
+  .progress-bar .fill.paused { background: #50fa7b; }
+  .output-pane {
+    width: 0;
+    background: #0e0e15;
+    border-left: 1px solid #1e1e2e;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: width 0.3s ease;
+    flex-shrink: 0;
+  }
+  .output-pane.open { width: 400px; }
+  .output-pane .header {
+    padding: 8px 16px;
+    font-size: 11px;
+    border-bottom: 1px solid #1e1e2e;
+    background: #12121a;
+  }
+  .output-pane .output-content {
+    flex: 1;
+    padding: 16px;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    color: #6272a4;
+  }
+  .output-pane .output-content .success { color: #50fa7b; }
+  .output-pane .output-content .error { color: #ff5555; }
+  .output-pane .output-content .info { color: #8be9fd; }
+  .buttons {
+    display: flex;
+    gap: 8px;
+  }
+  .btn {
+    padding: 6px 16px;
+    border: 1px solid #1e1e2e;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: transparent;
+    color: #6272a4;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .btn:hover { border-color: #6272a4; color: #f8f8f2; }
+  .btn.run {
+    background: #50fa7b;
+    color: #0a0a0f;
+    border-color: #50fa7b;
+    font-weight: 700;
+  }
+  .btn.run:hover { background: #69ff94; }
+  .btn.panic {
+    background: #ff5555;
+    color: #0a0a0f;
+    border-color: #ff5555;
+  }
+  .btn.panic:hover { background: #ff7777; }
+  .btn.reset { border-color: #ffb86c; color: #ffb86c; }
+  .btn.reset:hover { background: #ffb86c; color: #0a0a0f; }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 12px 20px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    background: #1e1e2e;
+    color: #f8f8f2;
+    border: 1px solid #44475a;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: #50fa7b; }
+  .toast.error { border-color: #ff5555; }
+  @media (max-width: 768px) {
+    .header { flex-direction: column; gap: 12px; align-items: stretch; }
+    .controls { flex-wrap: wrap; justify-content: center; }
+    .stats { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>// <span>self</span>-deleting<span>;</span></h1>
+  <div class="stats">
+    <div class="stat">lines <span class="num" id="lineCount">0</span></div>
+    <div class="stat">chars <span class="num" id="charCount">0</span></div>
+    <div class="stat">deleted <span class="num danger" id="deletedCount">0</span></div>
+    <div class="stat">⌛ <span class="num" id="timer">--</span></div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="editor-pane">
+    <div class="gutter">
+      <span>self_deleting.py</span>
+      <span class="mode" id="modeIndicator">▶ WRITING</span>
+    </div>
+    <div class="editor-wrap">
+      <textarea id="editor" spellcheck="false" placeholder="# Write code. It won't last long."></textarea>
+      <div class="deletion-overlay" id="overlay"></div>
+    </div>
+    <div class="progress-bar">
+      <div class="fill" id="progressFill"></div>
+    </div>
+  </div>
+  <div class="output-pane" id="outputPane">
+    <div class="header">▶ OUTPUT</div>
+    <div class="output-content" id="outputContent">Run your code before it disappears...</div>
+  </div>
+</div>
+
+<div style="display:flex;gap:8px;padding:12px 24px;background:#12121a;border-top:1px solid #1e1e2e;flex-shrink:0;align-items:center;flex-wrap:wrap;">
+  <div class="buttons">
+    <button class="btn run" id="runBtn">▶ Run</button>
+    <button class="btn panic" id="panicBtn">✋ Pause</button>
+    <button class="btn reset" id="resetBtn">↺ Reset</button>
+  </div>
+  <div class="controls" style="margin-left:auto;">
+    <label>speed <input type="range" id="speedSlider" min="1" max="20" value="5"></label>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const editor = document.getElementById('editor');
+const overlay = document.getElementById('overlay');
+const lineCount = document.getElementById('lineCount');
+const charCount = document.getElementById('charCount');
+const deletedCount = document.getElementById('deletedCount');
+const timer = document.getElementById('timer');
+const progressFill = document.getElementById('progressFill');
+const modeIndicator = document.getElementById('modeIndicator');
+const runBtn = document.getElementById('runBtn');
+const panicBtn = document.getElementById('panicBtn');
+const resetBtn = document.getElementById('resetBtn');
+const speedSlider = document.getElementById('speedSlider');
+const outputPane = document.getElementById('outputPane');
+const outputContent = document.getElementById('outputContent');
+const toast = document.getElementById('toast');
+
+let deleteInterval = null;
+let isPaused = false;
+let totalDeleted = 0;
+let charCountSinceLastDelete = 0;
+let timerInterval = null;
+let secondsSinceLastDelete = 0;
+
+const DELETION_THRESHOLD = 5;
+
+function updateStats() {
+  const text = editor.value;
+  lineCount.textContent = text ? text.split('\n').length : 0;
+  charCount.textContent = text.length;
+  deletedCount.textContent = totalDeleted;
+}
+
+function showToast(msg, type = '') {
+  toast.textContent = msg;
+  toast.className = 'toast ' + type;
+  toast.classList.add('show');
+  clearTimeout(toast._hide);
+  toast._hide = setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+function spawnParticle(char, x, y) {
+  const el = document.createElement('div');
+  el.className = 'deletion-particle';
+  el.textContent = char;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  overlay.appendChild(el);
+  setTimeout(() => el.remove(), 600);
+}
+
+function deleteChar() {
+  if (isPaused) return;
+  const text = editor.value;
+  if (text.length === 0) {
+    stopDeletion();
+    return;
+  }
+  const pos = Math.floor(Math.random() * text.length);
+  const char = text[pos];
+  const before = text.substring(0, pos);
+  const after = text.substring(pos + 1);
+  editor.value = before + after;
+  totalDeleted++;
+
+  const lineStart = before.lastIndexOf('\n') + 1;
+  const lineHeight = 22.4;
+  const lineNum = before.substring(0, pos).split('\n').length - 1;
+  const colPos = pos - before.lastIndexOf('\n', pos - 1) - 1;
+  const x = 24 + colPos * 8.4;
+  const y = 20 + lineNum * lineHeight;
+  spawnParticle(char, x, y);
+
+  charCountSinceLastDelete = 0;
+  secondsSinceLastDelete = 0;
+  updateStats();
+  updateProgress();
+}
+
+function startDeletion() {
+  if (deleteInterval) return;
+  modeIndicator.textContent = '✂ DELETING';
+  modeIndicator.className = 'mode deleting';
+  const speed = parseInt(speedSlider.value);
+  deleteInterval = setInterval(deleteChar, Math.max(50, 300 - speed * 12));
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    secondsSinceLastDelete++;
+    updateTimer();
+  }, 1000);
+}
+
+function stopDeletion() {
+  if (deleteInterval) {
+    clearInterval(deleteInterval);
+    deleteInterval = null;
+  }
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  modeIndicator.textContent = isPaused ? '✋ PAUSED' : '▶ WRITING';
+  modeIndicator.className = 'mode' + (isPaused ? ' deleting' : '');
+  updateTimer();
+}
+
+function updateProgress() {
+  const text = editor.value;
+  if (text.length === 0) {
+    progressFill.style.width = '0%';
+    return;
+  }
+  const ratio = Math.min(charCountSinceLastDelete / DELETION_THRESHOLD, 1);
+  progressFill.style.width = (100 - ratio * 100) + '%';
+}
+
+function updateTimer() {
+  if (editor.value.length === 0) {
+    timer.textContent = '∞';
+    return;
+  }
+  const speed = parseInt(speedSlider.value);
+  const estSeconds = Math.max(0, Math.floor((editor.value.length / speed) - secondsSinceLastDelete));
+  if (estSeconds > 60) {
+    const m = Math.floor(estSeconds / 60);
+    const s = estSeconds % 60;
+    timer.textContent = `${m}m ${s}s`;
+  } else {
+    timer.textContent = `${estSeconds}s`;
+  }
+}
+
+editor.addEventListener('input', () => {
+  if (!isPaused && editor.value.length > 0) {
+    charCountSinceLastDelete++;
+    updateProgress();
+    if (!deleteInterval && editor.value.length > 0) {
+      startDeletion();
+    }
+  }
+  updateStats();
+  updateTimer();
+});
+
+editor.addEventListener('keydown', () => {
+  charCountSinceLastDelete = 0;
+  secondsSinceLastDelete = 0;
+  updateProgress();
+  updateTimer();
+});
+
+panicBtn.addEventListener('click', () => {
+  isPaused = !isPaused;
+  if (isPaused) {
+    stopDeletion();
+    panicBtn.textContent = '▶ Resume';
+    progressFill.className = 'fill paused';
+    showToast('Deletion paused', 'success');
+  } else {
+    if (editor.value.length > 0) startDeletion();
+    panicBtn.textContent = '✋ Pause';
+    progressFill.className = 'fill';
+    showToast('Deletion resumed', '');
+  }
+});
+
+runBtn.addEventListener('click', () => {
+  const code = editor.value;
+  if (!code.trim()) {
+    showToast('Nothing to run — write some code!', 'error');
+    return;
+  }
+  isPaused = true;
+  panicBtn.textContent = '▶ Resume';
+  progressFill.className = 'fill paused';
+  stopDeletion();
+
+  outputPane.classList.add('open');
+  const lang = detectLanguage(code);
+  outputContent.innerHTML = `<span class="info">⏳ Evaluating ${lang}...</span>`;
+
+  try {
+    let result;
+    if (lang === 'JavaScript' || lang === 'TypeScript') {
+      const captured = [];
+      const mockConsole = { log: (...args) => captured.push(args.map(String).join(' ')) };
+      const fn = new Function('console', code);
+      fn(mockConsole);
+      result = captured.join('\n') || '(no output)';
+    } else if (lang === 'Python') {
+      result = simulatePython(code);
+    } else {
+      result = simulateGeneric(code);
+    }
+    outputContent.innerHTML = `<span class="success">✓ Ran as ${lang}</span>\n${escapeHtml(result)}`;
+  } catch (e) {
+    outputContent.innerHTML = `<span class="error">✗ Error</span>\n${escapeHtml(String(e))}`;
+  }
+});
+
+resetBtn.addEventListener('click', () => {
+  editor.value = '';
+  totalDeleted = 0;
+  charCountSinceLastDelete = 0;
+  secondsSinceLastDelete = 0;
+  isPaused = false;
+  panicBtn.textContent = '✋ Pause';
+  progressFill.className = 'fill';
+  stopDeletion();
+  updateStats();
+  updateProgress();
+  updateTimer();
+  outputPane.classList.remove('open');
+  overlay.innerHTML = '';
+  showToast('Editor reset', 'success');
+});
+
+speedSlider.addEventListener('input', () => {
+  if (deleteInterval && !isPaused) {
+    stopDeletion();
+    if (editor.value.length > 0) startDeletion();
+  }
+  updateTimer();
+});
+
+function detectLanguage(code) {
+  const trimmed = code.trim();
+  if (trimmed.startsWith('#include') || trimmed.startsWith('int main') || trimmed.startsWith('using namespace')) return 'C++';
+  if (trimmed.startsWith('import') || trimmed.startsWith('def ') || trimmed.startsWith('class ') || trimmed.includes('print(')) return 'Python';
+  if (trimmed.startsWith('function') || trimmed.startsWith('const ') || trimmed.startsWith('let ') || trimmed.startsWith('var ') || trimmed.startsWith('console.')) return 'JavaScript';
+  if (trimmed.startsWith('fn ') || trimmed.startsWith('let mut')) return 'Rust';
+  if (trimmed.startsWith('package ') || trimmed.startsWith('import ') && trimmed.includes(';')) return 'Java';
+  if (trimmed.startsWith('func ') || trimmed.startsWith('package main')) return 'Go';
+  if (trimmed.startsWith('#')) return 'Bash';
+  return 'Unknown';
+}
+
+function simulatePython(code) {
+  const lines = code.split('\n');
+  const outputs = [];
+  for (const line of lines) {
+    const printMatch = line.match(/^\s*print\((.+)\)\s*$/);
+    if (printMatch) {
+      try {
+        const val = evalSimple(printMatch[1]);
+        outputs.push(String(val));
+      } catch { outputs.push(printMatch[1]); }
+    }
+  }
+  return outputs.length ? outputs.join('\n') : '(executed successfully, no output)';
+}
+
+function simulateGeneric(code) {
+  const lines = code.split('\n');
+  const outputs = [];
+  for (const line of lines) {
+    if (line.trim().startsWith('//') || line.trim().startsWith('#')) continue;
+    const printMatch = line.match(/print(?:ln)?\s*\((.+)\)/i);
+    if (printMatch) outputs.push(printMatch[1].replace(/^["']|["']$/g, ''));
+    if (line.includes('return')) {
+      const retMatch = line.match(/return\s+(.+)/);
+      if (retMatch) outputs.push('→ ' + retMatch[1]);
+    }
+  }
+  return outputs.length ? outputs.join('\n') : '(executed successfully)';
+}
+
+function evalSimple(expr) {
+  expr = expr.trim();
+  if ((expr.startsWith('"') && expr.endsWith('"')) || (expr.startsWith("'") && expr.endsWith("'"))) return expr.slice(1, -1);
+  if (!isNaN(Number(expr))) return Number(expr);
+  if (expr === 'True') return true;
+  if (expr === 'False') return false;
+  if (expr.includes('+')) {
+    const parts = expr.split('+').map(p => evalSimple(p.trim()));
+    return parts.map(p => isNaN(Number(p)) ? String(p) : Number(p)).join('');
+  }
+  return expr;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+updateStats();
+updateTimer();
+</script>
+</body>
+</html>
