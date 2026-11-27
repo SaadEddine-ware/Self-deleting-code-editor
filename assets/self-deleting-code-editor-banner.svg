@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="title desc">
+  <title id="title">Self-Deleting Code Editor</title>
+  <desc id="desc">Dark terminal banner showing typed code decaying from the left, with a decay meter and save control.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070b0e"/>
+      <stop offset="100%" stop-color="#0d1117"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff5f57"/>
+      <stop offset="100%" stop-color="#febc2e"/>
+    </linearGradient>
+    <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff5f57" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#ff5f57" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ff5f57" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#1b242c" stroke-width="1"/>
+    </pattern>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <style>
+      text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .sweep { animation: sweep 7s linear infinite; }
+      .flow { stroke-dasharray: 8 10; animation: dash 1.4s linear infinite; }
+      .fade { animation: fade 2.6s ease-in-out infinite; }
+      .pulse { animation: pulse 2.2s ease-in-out infinite; }
+      .cursor { animation: blink 1s steps(1) infinite; }
+      @keyframes sweep { from { transform: translateX(-220px); } to { transform: translateX(1220px); } }
+      @keyframes dash { to { stroke-dashoffset: -36; } }
+      @keyframes fade { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+      @keyframes pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+      @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .sweep,.flow,.fade,.pulse,.cursor { animation: none !important; } }
+    </style>
+  </defs>
+  <rect width="1200" height="320" fill="url(#bg)"/>
+  <rect width="1200" height="320" fill="url(#grid)" opacity="0.55"/>
+  <g class="sweep"><rect x="0" y="0" width="180" height="320" fill="url(#sweep)"/></g>
+  <rect x="1" y="1" width="1198" height="318" rx="18" fill="none" stroke="#2a343d" stroke-width="2"/>
+  <g transform="translate(46 52)">
+    <rect width="92" height="92" rx="18" fill="#0f171c" stroke="url(#edge)" stroke-width="2"/>
+    <text x="46" y="61" text-anchor="middle" font-size="38" font-weight="700" fill="#ff5f57" filter="url(#glow)">&#60;</text>
+  </g>
+  <text x="162" y="88" font-size="40" font-weight="700" fill="#e6edf3">SELF-DELETING EDITOR</text>
+  <text x="164" y="124" font-size="16" fill="#8b949e">A curses editor where the left side of your buffer disappears as you type.</text>
+  <g transform="translate(58 188)">
+    <rect width="160" height="62" rx="12" fill="#0f171c" stroke="#28c840"/>
+    <text x="16" y="26" font-size="12" fill="#28c840">TYPE</text>
+    <text x="16" y="48" font-size="16" fill="#e6edf3">new characters</text>
+  </g>
+  <path d="M218 219 H290" stroke="#ff5f57" stroke-width="2" fill="none" class="flow"/><path d="M280 214 L290 219 L280 224 Z" fill="#ff5f57"/>
+  <g transform="translate(290 188)">
+    <rect width="190" height="62" rx="12" fill="#0f171c" stroke="#febc2e"/>
+    <text x="16" y="26" font-size="12" fill="#febc2e">ACCUMULATE</text>
+    <text x="16" y="48" font-size="16" fill="#e6edf3">decay + buffer size</text>
+  </g>
+  <path d="M480 219 H552" stroke="#ff5f57" stroke-width="2" fill="none" class="flow"/><path d="M542 214 L552 219 L542 224 Z" fill="#ff5f57"/>
+  <g transform="translate(552 188)">
+    <rect width="190" height="62" rx="12" fill="#0f171c" stroke="#ff5f57"/>
+    <text x="16" y="26" font-size="12" fill="#ff5f57">DECAY</text>
+    <text x="16" y="48" font-size="16" fill="#e6edf3">left chars vanish</text>
+  </g>
+  <path d="M742 219 H814" stroke="#ff5f57" stroke-width="2" fill="none" class="flow"/><path d="M804 214 L814 219 L804 224 Z" fill="#ff5f57"/>
+  <g transform="translate(814 188)">
+    <rect width="220" height="62" rx="12" fill="#0f171c" stroke="#febc2e"/>
+    <text x="16" y="26" font-size="12" fill="#febc2e">SAVE</text>
+    <text x="16" y="48" font-size="16" fill="#e6edf3">Ctrl+S fragment file</text>
+  </g>
+  <g class="fade" transform="translate(60 278)">
+    <rect width="8" height="6" fill="#ff5f57"/><rect x="12" width="8" height="6" fill="#ff5f57"/><rect x="24" width="8" height="6" fill="#febc2e"/>
+  </g>
+  <circle cx="1098" cy="74" r="5" fill="#28c840" class="pulse"/>
+  <text x="1112" y="79" font-size="13" fill="#28c840">curses</text>
+  <text x="122" y="288" font-size="13" fill="#8b949e">green = safe   |   red = about to vanish   |   Ctrl+T = pause</text>
+  <rect class="cursor" x="510" y="276" width="9" height="15" fill="#ff5f57"/>
+</svg>
